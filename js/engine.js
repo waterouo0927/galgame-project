@@ -165,7 +165,7 @@ class GalgameEngine {
     const speaker = this.getDialogueSpeaker(this.fullText);
     this.elements.speaker.textContent = speaker.name;
     this.elements.speaker.classList.remove("hidden");
-    this.setCharacters(speaker.characterId ? [speaker.characterId] : []);
+    this.setCharacters(speaker.id ? [speaker.id] : []);
     this.elements.text.textContent = "";
     this.typing = true;
     clearInterval(this.displayTimer);
