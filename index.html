@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>姊姊會好好愛你的</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <main id="game" class="game" aria-live="polite">
@@ -98,10 +98,25 @@
         </label>
       </div>
     </section>
+
+    <section id="credits-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="製作人員名單">
+      <div class="modal-panel credits-panel">
+        <header class="modal-header">
+          <h2>製作人員名單</h2>
+          <button class="close-modal" type="button" aria-label="關閉">×</button>
+        </header>
+        <div class="credits-content">
+          <p class="credits-eyebrow">CREDITS</p>
+          <h3>姊姊會好好愛你的</h3>
+          <div id="credits-list" class="credits-list"></div>
+          <button id="credits-title-button" class="credits-title-button" type="button">返回標題</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="js/bgm.js?v=2"></script>
-  <script src="js/engine.js?v=5"></script>
-  <script src="js/main.js?v=3"></script>
+  <script src="js/engine.js?v=6"></script>
+  <script src="js/main.js?v=4"></script>
 </body>
 </html>

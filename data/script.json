@@ -24,6 +24,13 @@
       "image": "assets/character-02.svg"
     }
   },
+  "credits": [
+    { "role": "劇本", "name": "待填" },
+    { "role": "程式", "name": "待填" },
+    { "role": "企劃", "name": "待填" },
+    { "role": "音樂", "name": "待填" },
+    { "role": "測試", "name": "待填" }
+  ],
   "start_node": "scene_01_school_gate",
   "nodes": [
     {

@@ -39,7 +39,8 @@ class GalgameEngine {
     this.script = {
       start: rawScript.start || rawScript.start_node,
       nodes,
-      characters: rawScript.characters || {}
+      characters: rawScript.characters || {},
+      credits: Array.isArray(rawScript.credits) ? rawScript.credits : []
     };
     if (!this.script.start || !this.script.nodes[this.script.start]) {
       throw new Error("劇本格式錯誤：找不到 start_node 或起始節點");
@@ -163,6 +164,7 @@ class GalgameEngine {
     this.textSegmentIndex = segmentIndex;
     this.fullText = this.textSegments[this.textSegmentIndex] || "";
     const speaker = this.getDialogueSpeaker(this.fullText);
+    this.elements.dialogueBox.classList.remove("hidden");
     this.elements.speaker.textContent = speaker.name;
     this.elements.speaker.classList.remove("hidden");
     this.setCharacters(speaker.id ? [speaker.id] : []);
@@ -234,6 +236,7 @@ class GalgameEngine {
 
   showChoice(node) {
     const speaker = this.script.characters["01"];
+    this.elements.dialogueBox.classList.remove("hidden");
     this.elements.speaker.textContent = node.speaker || speaker.name;
     this.elements.speaker.classList.remove("hidden");
     this.setCharacters(["01"]);
@@ -257,9 +260,29 @@ class GalgameEngine {
     this.typing = false;
     this.elements.choiceBox.classList.add("hidden");
     this.setCharacters([]);
-    this.elements.speaker.textContent = "故事";
-    this.elements.speaker.classList.remove("hidden");
-    this.elements.text.textContent = "— 完 —";
+    this.elements.speaker.textContent = "";
+    this.elements.speaker.classList.add("hidden");
+    this.elements.text.textContent = "";
+    this.elements.dialogueBox.classList.add("hidden");
+
+    if (!this.elements.creditsModal) return;
+    this.elements.creditsList.replaceChildren();
+    this.script.credits.forEach((credit) => {
+      const row = document.createElement("div");
+      row.className = "credit-entry";
+
+      const role = document.createElement("span");
+      role.className = "credit-role";
+      role.textContent = credit.role || "";
+
+      const name = document.createElement("strong");
+      name.className = "credit-name";
+      name.textContent = credit.name || "";
+
+      row.append(role, name);
+      this.elements.creditsList.appendChild(row);
+    });
+    this.elements.creditsModal.classList.remove("hidden");
   }
 
   setBackground(path) {
