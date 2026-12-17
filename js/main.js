@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   music.setEnabled(settings.bgmEnabled);
 
   const engine = new GalgameEngine({
-    scriptUrl: "data/script.json",
+    scriptUrl: "data/script.json?v=2",
     elements,
     settings
   });

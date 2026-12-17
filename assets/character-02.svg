@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="760" viewBox="0 0 420 760" fill="none">
+  <defs>
+    <linearGradient id="jacket" x1="120" y1="290" x2="302" y2="610" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75869A"/>
+      <stop offset="1" stop-color="#43566D"/>
+    </linearGradient>
+    <linearGradient id="trousers" x1="160" y1="500" x2="265" y2="724" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#364352"/>
+      <stop offset="1" stop-color="#242F3E"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="211" cy="732" rx="112" ry="17" fill="#17243A" fill-opacity=".18"/>
+  <path d="M143 121c11-41 35-64 71-64 42 0 68 29 67 76l-5 71c-3 45-30 73-69 72-42-1-67-33-67-78l3-77Z" fill="#302C2C"/>
+  <path d="M157 139c7-37 28-57 60-56 34 1 54 25 53 62l-4 70c-2 37-22 60-53 59-33-1-52-28-51-67l-5-68Z" fill="#E8BF9D"/>
+  <path d="M154 144c9-46 36-67 73-65 30 1 50 17 60 49-19-4-36-16-48-31-16 22-42 36-77 40l-8 7Z" fill="#302C2C"/>
+  <path d="M169 178c8-5 17-5 24 0M219 178c8-5 17-5 24 1" stroke="#302C2C" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="185" cy="188" rx="3.5" ry="5" fill="#302C2C"/>
+  <ellipse cx="233" cy="188" rx="3.5" ry="5" fill="#302C2C"/>
+  <path d="M197 215c7 3 14 3 21 0" stroke="#A96D64" stroke-width="3" stroke-linecap="round"/>
+  <path d="M185 266h54l21 49-49 39-48-40 22-48Z" fill="#E8BF9D"/>
+  <path d="m166 285 46 28 46-28 45 38 14 178H126l-6-178 46-38Z" fill="url(#jacket)"/>
+  <path d="m186 281 26 32 25-32 20 28-27 53h-37l-27-53 20-28Z" fill="#EEF0ED"/>
+  <path d="m205 315 11 0-2 62h-10l1-62Z" fill="#9E6B60"/>
+  <path d="m129 317-37 27-19 116c-4 27 9 43 30 42l49-116 26-55-49-14ZM255 317l43 24 30 118c7 29-6 45-28 46l-60-122-28-52 43-14Z" fill="url(#jacket)"/>
+  <path d="m141 499 143 0 19 119-89 16-93-16 20-119Z" fill="url(#trousers)"/>
+  <path d="M208 511h11l-4 115h-11l4-115Z" fill="#758193" fill-opacity=".48"/>
+  <path d="M146 615h68l-7 92h-51l-10-92ZM220 615h62l-5 92h-50l-7-92Z" fill="#E5BC9B"/>
+  <path d="M143 696h62c11 0 17 6 18 17l1 11h-83c-8 0-12-5-10-13l2-7c2-5 5-8 10-8ZM226 696h58c9 0 16 6 18 14l2 10c1 3-2 4-7 4h-81v-10c0-11 3-18 10-18Z" fill="#303941"/>
+  <path d="m119 336 78 35-12 19-76-24 10-30ZM289 335l-74 37 13 19 73-26-12-30Z" fill="#202E3C"/>
+  <path d="M118 332c-12 12-18 25-14 40l7 10 93 29 12-29-72-38-26-12Z" fill="#293A4A"/>
+  <path d="M292 331c13 12 19 24 15 40l-6 11-90 31-12-28 69-41 24-13Z" fill="#293A4A"/>
+  <path d="M109 390h105v139H109z" fill="#35485B"/>
+  <path d="M122 408h80v92h-80z" fill="#40576A"/>
+  <path d="M144 422h36v6h-36z" fill="#8C9AA4" fill-opacity=".7"/>
+</svg>
