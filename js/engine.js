@@ -219,7 +219,13 @@ class GalgameEngine {
       this.showDialogue(node, this.textSegmentIndex + 1);
       return;
     }
-    if (node && node.next) this.goToNode(node.next);
+    if (node && node.next) {
+      this.goToNode(node.next);
+      return;
+    }
+    if (node && (node.type === "ending" || !node.next)) {
+      this.showEnd();
+    }
   }
 
   skip() {
