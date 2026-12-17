@@ -5,7 +5,7 @@ import { networkInterfaces } from "node:os";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { compileStory, scenes } from "./js/story.js";
+import { compileStory, visuals } from "./js/story.js";
 import { tracks } from "./js/tracks.js";
 import { keyForVault, unseal, vault } from "./tools/vault.mjs";
 
@@ -16,7 +16,7 @@ const files = new Map([
 ]);
 const load = path => readFile(new URL("." + path, import.meta.url));
 const story = compileStory(JSON.parse(await load("/data/episode.json")));
-const allowed = new Map([...scenes(story)].map(id => [encodeURIComponent(id), id]));
+const allowed = new Map(visuals(story).map(id => [encodeURIComponent(id), id]));
 for (const id of Object.keys(tracks)) allowed.set("music-" + id, "music-" + id);
 const hasVault = process.env.GALGAME_ASSET_KEY || existsSync(join(vault, "owner.dpapi"));
 const key = hasVault && !process.argv.includes("--preview") ? keyForVault() : null;
@@ -40,7 +40,7 @@ const server = createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; media-src blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; media-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   const reject = code => res.writeHead(code).end();
   const host = req.headers.host;
   const validHost = host === `${address}:${port}` || (!mobile && host === `localhost:${port}`);

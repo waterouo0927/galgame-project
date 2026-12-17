@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { compileStory, scenes } from "../js/story.js";
-import { keyForVault, seal, vault } from "./vault.mjs";
+import { keyForVault, seal, unseal, vault } from "./vault.mjs";
+import { still } from "./still.mjs";
 
 const source = resolve(process.argv.slice(2).find(arg => arg !== "--missing") || join(homedir(), "Downloads"));
 const bundled = join(process.env.ProgramFiles || "", "Shutter Encoder/app/Library/ffmpeg.exe");
@@ -51,8 +52,14 @@ const missingOnly = process.argv.includes("--missing");
 mkdirSync(target, { recursive: true });
 for (const scene of scenes(story)) {
   const file = join(target, scene + ".bin");
-  if (missingOnly && existsSync(file)) continue;
-  const bytes = seal(key, scene, render(scene));
+  const poster = join(target, "still-" + scene + ".bin");
+  if (missingOnly && existsSync(file)) {
+    if (!existsSync(poster)) writeFileSync(poster, still(key, scene, unseal(key, scene, readFileSync(file)), ffmpeg));
+    continue;
+  }
+  const clip = render(scene);
+  const bytes = seal(key, scene, clip);
+  writeFileSync(poster, still(key, scene, clip, ffmpeg));
   writeFileSync(file + ".tmp", bytes);
   renameSync(file + ".tmp", file);
   console.log(scene, Math.round(bytes.length / 1024), "KiB");

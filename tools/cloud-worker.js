@@ -4,7 +4,7 @@ const headers = {
   "X-Content-Type-Options": "nosniff",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Referrer-Policy": "no-referrer",
-  "Content-Security-Policy": "default-src 'self'; media-src blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+  "Content-Security-Policy": "default-src 'self'; media-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
 };
 const error = status => new Response(null, { status, headers });
 const encode = text => new TextEncoder().encode(text);

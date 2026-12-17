@@ -36,3 +36,8 @@ export function scenes(story) {
   }
   return list;
 }
+
+export function visuals(story) {
+  const clips = [...scenes(story)];
+  return [...clips, ...clips.map(id => "still-" + id)];
+}

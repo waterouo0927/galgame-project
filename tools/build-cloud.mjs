@@ -1,5 +1,5 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { compileStory, scenes } from "../js/story.js";
+import { compileStory, visuals } from "../js/story.js";
 import { tracks } from "../js/tracks.js";
 
 const paths = [
@@ -8,7 +8,7 @@ const paths = [
 ];
 const files = Object.fromEntries(paths.map(path => ["/" + path, readFileSync(path, "utf8")]));
 const story = compileStory(JSON.parse(files["/data/episode.json"]));
-const ids = [...scenes(story), ...Object.keys(tracks).map(name => "music-" + name)];
+const ids = [...visuals(story), ...Object.keys(tracks).map(name => "music-" + name)];
 const worker = readFileSync("tools/cloud-worker.js", "utf8");
 mkdirSync("dist/server", {recursive:true});
 writeFileSync("dist/server/index.js", [
