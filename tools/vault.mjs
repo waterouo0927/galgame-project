@@ -22,13 +22,13 @@ function dpapi(action, data) {
   return Buffer.from(value, "base64");
 }
 
-export function keyForVault(create = false) {
-  const secret = process.env.GALGAME_ASSET_KEY;
+export function keyForVault(create = false, filename = "owner.dpapi") {
+  const secret = filename === "owner.dpapi" ? process.env.GALGAME_ASSET_KEY : process.env.VN_MEDIA_KEY;
   if (secret) {
     if (!/^[a-f0-9]{64}$/i.test(secret)) throw Error("GALGAME_ASSET_KEY 應為 32 位元組的十六進位字串");
     return Buffer.from(secret, "hex");
   }
-  const path = join(vault, "owner.dpapi");
+  const path = join(vault, filename);
   if (existsSync(path)) return dpapi("Unprotect", readFileSync(path));
   if (!create || process.platform !== "win32") throw Error("找不到素材金鑰，請查看 README.md。");
   const key = randomBytes(32);

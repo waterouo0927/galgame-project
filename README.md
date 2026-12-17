@@ -1,6 +1,6 @@
 # 姊姊會好好愛你的
 
-[開始遊戲](https://mangnuo-after-school.alertbook16385.chatgpt.site/)
+[開始遊戲](https://mangnuo-after-school.naiphya.workers.dev/)
 
 放學後，芒糯要帶隔壁的學弟回家等媽媽。一路上，兩人總隔著一公尺。每到轉角，他卻會停下來，等她的影子追上去。
 

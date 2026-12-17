@@ -22,13 +22,13 @@ async function decrypt(env, id, data) {
 async function media(request, env, url) {
   const id = decodeURIComponent(request.headers.get("X-Scene") ?? "");
   if (!ids.has(id)) return error(404);
-  const path = "play/v1/" + id;
+  const path = "/media/" + encodeURIComponent(id) + ".bin";
   if (request.method !== "POST") return error(405);
   if (request.headers.get("Origin") !== url.origin) return error(403);
   const site = request.headers.get("Sec-Fetch-Site");
   if (site && site !== "same-origin") return error(403);
-  const object = await env.BUCKET.get(path);
-  if (!object) return error(404);
+  const object = await env.ASSETS.fetch(new URL(path, url).href);
+  if (!object.ok) return error(404);
   const clip = await decrypt(env, id, await object.arrayBuffer());
   return new Response(clip, { headers: { ...headers, "Content-Type": "application/octet-stream" } });
 }
@@ -45,7 +45,7 @@ export default {
     const response = new Response(request.method === "HEAD" ? null : files[path], {
       headers: { ...headers, "Content-Type": types[path.split(".").pop()] + "; charset=utf-8" }
     });
-    if (path === "/data/episode.json" && env.VN_MEDIA_KEY && env.BUCKET) response.headers.set("X-Game-Art", "1");
+    if (path === "/data/episode.json" && env.VN_MEDIA_KEY && env.ASSETS) response.headers.set("X-Game-Art", "1");
     return response;
   }
 };
