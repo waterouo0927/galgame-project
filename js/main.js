@@ -1,275 +1,307 @@
-document.addEventListener("DOMContentLoaded", async () => {
-  const elements = {
-    titleScreen: document.getElementById("title-screen"),
-    playScreen: document.getElementById("play-screen"),
-    continueButton: document.getElementById("continue-button"),
-    startButton: document.getElementById("start-button"),
-    backTitleButton: document.getElementById("back-title-button"),
-    saveButton: document.getElementById("save-button"),
-    loadButton: document.getElementById("load-button"),
-    historyButton: document.getElementById("history-button"),
-    historyButtonPlay: document.getElementById("history-button-play"),
-    autoButton: document.getElementById("auto-button"),
-    skipButton: document.getElementById("skip-button"),
-    settingsButton: document.getElementById("settings-button"),
-    dialogueBox: document.getElementById("dialogue-box"),
-    speaker: document.getElementById("speaker-name"),
-    text: document.getElementById("dialogue-text"),
-    choiceBox: document.getElementById("choice-box"),
-    background: document.getElementById("background"),
-    characterLayer: document.getElementById("character-layer"),
-    saveModal: document.getElementById("save-modal"),
-    historyModal: document.getElementById("history-modal"),
-    settingsModal: document.getElementById("settings-modal"),
-    creditsModal: document.getElementById("credits-modal"),
-    creditsList: document.getElementById("credits-list"),
-    saveSlots: document.getElementById("save-slots"),
-    historyList: document.getElementById("history-list"),
-    textSpeed: document.getElementById("text-speed"),
-    autoPlay: document.getElementById("auto-play"),
-    bgmVolume: document.getElementById("bgm-volume"),
-    bgmEnabled: document.getElementById("bgm-enabled"),
-    musicStatus: document.getElementById("music-status")
-  };
+import { compileStory } from "./story.js";
+import { Engine } from "./engine.js";
+import { Stage } from "./stage.js";
+import { playMusic, musicVolume, playEffect, playUnlock } from "./bgm.js";
 
-  let settings = {
-    textSpeed: Number(localStorage.getItem("galgame-text-speed") ?? 28),
-    autoPlay: localStorage.getItem("galgame-auto-play") === "true",
-    bgmVolume: Number(localStorage.getItem("galgame-bgm-volume") ?? 20),
-    bgmEnabled: localStorage.getItem("galgame-bgm-enabled") !== "false"
-  };
-  if (!Number.isFinite(settings.bgmVolume)) settings.bgmVolume = 20;
-  settings.bgmVolume = Math.min(100, Math.max(0, settings.bgmVolume));
+const $ = id => document.getElementById(id);
+const play = $("play-screen");
+const title = $("title-screen");
+const box = $("dialogue-box");
+const text = $("dialogue-text");
+const choices = $("choice-box");
+const notice = $("notice");
+const auto = $("auto-play");
+const effects = $("sfx-volume");
+const curtain = $("curtain");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let engine, stage, timer, modal;
+const unlocked = new Set();
 
-  const music = new BackgroundMusic();
-  music.setVolume(settings.bgmVolume / 100);
-  music.setEnabled(settings.bgmEnabled);
+function element(tag, value) {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  return el;
+}
 
-  const engine = new GalgameEngine({
-    scriptUrl: "data/script.json?v=3",
-    elements,
-    settings
-  });
+function read(key) {
+  try { return localStorage.getItem("galgame-" + key); } catch { return null; }
+}
 
-  elements.textSpeed.value = String(settings.textSpeed);
-  elements.autoPlay.checked = settings.autoPlay;
-  elements.autoButton.setAttribute("aria-pressed", String(settings.autoPlay));
-  elements.bgmVolume.value = String(settings.bgmVolume);
-  elements.bgmEnabled.checked = settings.bgmEnabled;
-
-  async function startMusic() {
-    elements.musicStatus.textContent = "";
-    try {
-      await music.start();
-    } catch (error) {
-      console.error("背景音樂播放失敗", error);
-      elements.musicStatus.textContent = `背景音樂無法播放：${error.message}`;
-    }
-  }
-
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element
-      ? event.target.closest(
-        "button:not(:disabled), .dialogue-box, input[type='checkbox'], input[type='range']"
-      )
-      : null;
-    if (!target) return;
-
-    music.playClick().catch((error) => {
-      console.error("點擊音效播放失敗", error);
-    });
-
-    if (target.matches(".dialogue-box")) {
-      target.classList.remove("click-pulse");
-      void target.offsetWidth;
-      target.classList.add("click-pulse");
-      target.addEventListener("animationend", () => {
-        target.classList.remove("click-pulse");
-      }, { once: true });
-      return;
-    }
-
-    if (target.matches("button")) {
-      const bounds = target.getBoundingClientRect();
-      const ripple = document.createElement("span");
-      ripple.className = "click-ripple";
-      ripple.setAttribute("aria-hidden", "true");
-      ripple.style.left = `${event.detail ? event.clientX - bounds.left : bounds.width / 2}px`;
-      ripple.style.top = `${event.detail ? event.clientY - bounds.top : bounds.height / 2}px`;
-      target.appendChild(ripple);
-      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
-    }
-  });
-
+function write(key, value) {
   try {
-    await engine.init();
-  } catch (error) {
-    elements.text.textContent = error.message;
-    alert(error.message);
+    localStorage.setItem("galgame-" + key, value);
+    return true;
+  } catch { return false; }
+}
+
+function syncMusic() {
+  if (!stage) return;
+  $("music-status").textContent = "";
+  const id = $("bgm-enabled").checked && !play.hidden ? engine.node.music : null;
+  playMusic(id).catch(error => { $("music-status").textContent = error.message; });
+}
+
+function updateEndings(id) {
+  const { endings } = engine.story;
+  if (id) unlocked.add(id);
+  for (const key of endings.values()) {
+    if (read("ending-" + key)) unlocked.add(key);
   }
-
-  updateContinueButton();
-
-  function showPlayScreen() {
-    elements.titleScreen.classList.add("hidden");
-    elements.playScreen.classList.remove("hidden");
+  const saved = !id || write("ending-" + id, "1");
+  const progress = `已解鎖 ${unlocked.size}/${endings.size} 種結局`;
+  for (const label of document.querySelectorAll(".ending-progress")) {
+    label.textContent = saved ? progress : progress + "（僅本次有效）";
   }
+}
 
-  function showTitleScreen() {
-    closeModals();
-    elements.playScreen.classList.add("hidden");
-    elements.titleScreen.classList.remove("hidden");
+const earned = new Set();
+function showAchievement({ id, achievement }) {
+  const key = "achievement-" + id;
+  if (!achievement || earned.has(id) || read(key)) return;
+  earned.add(id);
+  write(key, "1");
+  $("achievement-name").textContent = achievement;
+  $("achievement").hidden = false;
+  playUnlock(effects.valueAsNumber);
+}
+
+function schedule() {
+  clearTimeout(timer);
+  if (play.hidden || play.inert || modal || document.hidden || engine.node.options) return;
+  const line = engine.line.text;
+  const length = text.textContent.length;
+  if (length < line.length) {
+    timer = setTimeout(() => {
+      text.textContent = line.slice(0, length + 1);
+      schedule();
+    }, Math.max(12, 72 - $("text-speed").valueAsNumber));
+  } else if (auto.checked) {
+    timer = setTimeout(advance, engine.hasNext ? 1300 : 2600);
   }
+  box.classList.toggle("typing", length < line.length);
+}
 
-  function closeModals() {
-    document.querySelectorAll(".modal").forEach((modal) => modal.classList.add("hidden"));
+async function render(animate = true) {
+  const { line, node } = engine;
+  const options = node.options;
+  const fade = animate && !engine.index && !reducedMotion.matches && node.fade;
+  clearTimeout(timer);
+  if (fade) {
+    play.inert = true;
+    curtain.hidden = false;
+    await curtain.animate({ opacity: [0, 1] }, { duration: fade, easing: "ease-in-out" }).finished;
   }
-
-  function getSave(slot) {
-    try {
-      return JSON.parse(localStorage.getItem(`galgame-save-${slot}`));
-    } catch {
-      return null;
+  syncMusic();
+  const ready = stage?.show(line.scene, animate && line.motion, engine.upcoming());
+  $("stage").setAttribute("aria-label", `${line.place}，${engine.story.lead}的表情：${line.face}`);
+  $("place").textContent = line.place;
+  $("speaker-name").textContent = line.speaker;
+  box.setAttribute("aria-label", `${line.speaker}，${line.text}`);
+  text.textContent = options ? line.text : "";
+  choices.hidden = !options;
+  choices.replaceChildren();
+  $("skip-button").disabled = !!(options || node.title);
+  box.disabled = !!options;
+  if (fade) {
+    await Promise.all([ready, new Promise(resolve => setTimeout(resolve, fade * .55))]);
+    await curtain.animate({ opacity: [1, 0] }, { duration: fade, easing: "ease-out" }).finished;
+    curtain.hidden = true;
+    play.inert = false;
+  }
+  if (options) {
+    for (const option of options) {
+      const button = element("button", option.label);
+      button.onclick = () => { engine.choose(option); render(); };
+      choices.append(button);
     }
+    choices.firstElementChild.focus({ preventScroll: true });
+  } else {
+    box.focus({ preventScroll: true });
+    schedule();
   }
+}
 
-  function updateContinueButton() {
-    elements.continueButton.disabled = !getSave(1);
+function advance() {
+  if (play.hidden || play.inert || modal || engine.node.options) return;
+  if (text.textContent !== engine.line.text) {
+    text.textContent = engine.line.text;
+    schedule();
+  } else if (engine.next()) {
+    render();
+  } else {
+    $("ending-name").textContent = engine.node.title;
+    updateEndings(engine.node.id);
+    play.hidden = true;
+    stage?.show("封面", false);
+    openModal("credits-modal");
+    modal.scrollTop = 0;
+    showAchievement(engine.node);
   }
+}
 
-  function openSaveModal(mode) {
-    elements.saveModal.queryState = mode;
-    document.getElementById("save-modal-title").textContent =
-      mode === "save" ? "選擇存檔" : "讀取存檔";
-    elements.saveSlots.replaceChildren();
+function begin(save) {
+  if (save) {
+    if (!engine.load(save)) return;
+  } else engine.start();
+  title.hidden = true;
+  play.hidden = false;
+  render(false);
+}
 
-    for (let slot = 1; slot <= 6; slot += 1) {
-      const save = getSave(slot);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "save-slot";
-      const date = save ? new Date(save.savedAt).toLocaleString("zh-TW") : "尚未存檔";
-      const preview = save
-        ? `${save.history.at(-1)?.speaker || ""} ${save.history.at(-1)?.text || ""}`.trim()
-        : "空白存檔位";
-      button.innerHTML = `<strong>存檔 ${slot}</strong><span>${date}<br>${preview.slice(0, 42)}</span>`;
+function backToTitle() {
+  clearTimeout(timer);
+  $("achievement").hidden = true;
+  play.hidden = true;
+  title.hidden = false;
+  syncMusic();
+  stage?.show("封面", false, [engine.story.nodes.get(engine.story.start).lines[0].scene]);
+  $("start-button").disabled = false;
+  $("continue-button").disabled = !latestSave();
+}
 
-      button.addEventListener("click", () => {
-        if (mode === "save") {
-          const state = engine.getState();
-          localStorage.setItem(`galgame-save-${slot}`, JSON.stringify(state));
-          localStorage.setItem("galgame-last-save", String(slot));
-          closeModals();
-          openSaveModal("save");
-        } else if (save) {
-          engine.loadState(save);
-          closeModals();
-        }
-      });
-      elements.saveSlots.appendChild(button);
+function openModal(id) {
+  clearTimeout(timer);
+  modal = $(id);
+  modal.showModal();
+}
+
+function getSave(slot) {
+  try {
+    const save = JSON.parse(read("save-" + slot));
+    return engine.canLoad(save) ? save : null;
+  } catch { return null; }
+}
+
+const slots = [1, 2, 3, 4, 5, 6];
+function latestSave() {
+  return getSave(read("last-save")) || slots.map(getSave).filter(Boolean)
+    .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))[0];
+}
+
+function saveSlots(saving) {
+  $("save-modal-title").textContent = saving ? "選擇存檔" : "讀取存檔";
+  $("save-slots").replaceChildren(...slots.map(slot => {
+    const save = getSave(slot);
+    const button = document.createElement("button");
+    button.disabled = !saving && !save;
+    const preview = save?.history?.at?.(-1);
+    button.append(
+      element("strong", "存檔 " + slot),
+      element("time", save ? new Date(save.savedAt).toLocaleString("zh-TW") : "尚未存檔"),
+      element("span", preview ? `${preview.speaker}　${preview.text}`.slice(0, 46) : "空白存檔位")
+    );
+    button.onclick = () => {
+      if (!saving) {
+        modal.close();
+        begin(save);
+      } else if (write("save-" + slot, JSON.stringify(engine.save()))) {
+        write("last-save", slot);
+        saveSlots(true);
+        $("save-status").textContent = `已儲存至存檔 ${slot}`;
+      } else $("save-status").textContent = "無法儲存，請檢查瀏覽器的儲存權限與可用空間。";
+    };
+    return button;
+  }));
+}
+
+function openSlots(saving) {
+  $("save-status").textContent = "";
+  saveSlots(saving);
+  openModal("save-modal");
+}
+
+function history() {
+  const rows = engine.history.map(entry => {
+    const row = document.createElement("p");
+    row.append(element("strong", entry.speaker), entry.text);
+    return row;
+  });
+  $("history-list").replaceChildren(...(rows.length ? rows : ["尚無劇情紀錄"]));
+  openModal("history-modal");
+  modal.scrollTop = modal.scrollHeight;
+}
+
+function settings() {
+  const handlers = {
+    "text-speed": schedule,
+    "auto-play": value => { $("auto-button").setAttribute("aria-pressed", value); schedule(); },
+    "bgm-volume": musicVolume,
+    "sfx-volume": null,
+    "bgm-enabled": null
+  };
+  for (const [id, apply] of Object.entries(handlers)) {
+    const input = $(id);
+    const key = input.type === "checkbox" ? "checked" : "value";
+    const stored = read(id);
+    if (stored !== null) input[key] = key === "checked" ? stored === "true" : stored;
+    apply?.(input[key]);
+    input.oninput = () => {
+      write(id, input[key]);
+      apply?.(input[key]);
+      if (id === "bgm-enabled") syncMusic();
+    };
+  }
+}
+
+function bind() {
+  $("achievement").onanimationend = () => { $("achievement").hidden = true; };
+  $("start-button").onclick = () => begin();
+  $("continue-button").onclick = () => begin(latestSave());
+  $("back-title-button").onclick = backToTitle;
+  $("settings-button").onclick = () => openModal("settings-modal");
+  $("save-button").onclick = () => openSlots(true);
+  $("load-button").onclick = () => openSlots(false);
+  $("history-button").onclick = $("history-button-play").onclick = history;
+  $("auto-button").onclick = () => { auto.checked = !auto.checked; auto.oninput(); };
+  $("skip-button").onclick = () => { engine.skip(); render(false); };
+  $("credits-title-button").onclick = () => modal.close();
+  play.onclick = event => {
+    if (event.target.closest("button") && !box.contains(event.target)) return;
+    advance();
+  };
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.onclick = event => {
+      if (event.target.matches(".close-modal") || (event.target === dialog && dialog.id !== "credits-modal")) dialog.close();
+    };
+    dialog.onclose = () => {
+      modal = null;
+      if (dialog.id === "credits-modal") backToTitle();
+      else schedule();
+    };
+  }
+  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("click", event => {
+    if (event.target.closest("button:enabled, input") || (play.contains(event.target) && !engine.node.options)) {
+      playEffect(effects.valueAsNumber);
     }
-    elements.saveModal.classList.remove("hidden");
+  }, true);
+  choices.onpointerover = event => {
+    if (event.pointerType === "mouse" && event.target.matches("button")) playEffect(effects.valueAsNumber, true);
+  };
+}
+
+async function init() {
+  const [res, credits] = await Promise.all([
+    fetch("data/episode.json"), fetch("data/credits.json").then(response => response.json())
+  ]);
+  if (!res.ok) throw Error("劇本載入失敗");
+  const story = compileStory(await res.json());
+  engine = new Engine(story);
+  if (res.headers.has("X-Game-Art")) {
+    stage = new Stage($("stage"), notice);
+    notice.hidden = true;
+  } else notice.textContent = "文字預覽　未連接影音素材庫";
+  for (const [role, name] of Object.entries(credits)) {
+    $("credits-list").append(element("span", role), element("strong", name));
   }
+  settings();
+  updateEndings();
+  bind();
+  backToTitle();
+}
 
-  function renderHistory() {
-    elements.historyList.replaceChildren();
-    if (engine.history.length === 0) {
-      elements.historyList.innerHTML = '<p class="history-entry">尚無劇情紀錄</p>';
-      return;
-    }
-    engine.history.forEach((entry) => {
-      const row = document.createElement("div");
-      row.className = "history-entry";
-      row.innerHTML = `<strong>${entry.speaker || ""}</strong>${entry.text}`;
-      elements.historyList.appendChild(row);
-    });
-  }
-
-  elements.startButton.addEventListener("click", () => {
-    showPlayScreen();
-    engine.start();
-    startMusic();
-  });
-
-  elements.continueButton.addEventListener("click", () => {
-    const slot = Number(localStorage.getItem("galgame-last-save") || 1);
-    const save = getSave(slot) || getSave(1);
-    if (save) {
-      showPlayScreen();
-      engine.loadState(save);
-      startMusic();
-    }
-  });
-
-  elements.backTitleButton.addEventListener("click", showTitleScreen);
-  const creditsTitleButton = document.getElementById("credits-title-button");
-  if (creditsTitleButton) {
-    creditsTitleButton.addEventListener("click", () => {
-      closeModals();
-      showTitleScreen();
-    });
-  }
-  elements.saveButton.addEventListener("click", () => openSaveModal("save"));
-  elements.loadButton.addEventListener("click", () => openSaveModal("load"));
-  elements.historyButton.addEventListener("click", () => {
-    renderHistory();
-    elements.historyModal.classList.remove("hidden");
-  });
-  elements.historyButtonPlay.addEventListener("click", () => {
-    renderHistory();
-    elements.historyModal.classList.remove("hidden");
-  });
-  elements.autoButton.addEventListener("click", () => {
-    settings.autoPlay = !settings.autoPlay;
-    engine.settings.autoPlay = settings.autoPlay;
-    elements.autoPlay.checked = settings.autoPlay;
-    elements.autoButton.setAttribute("aria-pressed", String(settings.autoPlay));
-    localStorage.setItem("galgame-auto-play", String(settings.autoPlay));
-  });
-  elements.skipButton.addEventListener("click", () => {
-    engine.skip();
-  });
-  elements.settingsButton.addEventListener("click", () => {
-    elements.settingsModal.classList.remove("hidden");
-  });
-
-  elements.bgmVolume.addEventListener("input", () => {
-    settings.bgmVolume = Number(elements.bgmVolume.value);
-    music.setVolume(settings.bgmVolume / 100);
-    localStorage.setItem("galgame-bgm-volume", String(settings.bgmVolume));
-  });
-
-  elements.bgmEnabled.addEventListener("change", () => {
-    settings.bgmEnabled = elements.bgmEnabled.checked;
-    music.setEnabled(settings.bgmEnabled);
-    localStorage.setItem("galgame-bgm-enabled", String(settings.bgmEnabled));
-    if (settings.bgmEnabled) startMusic();
-    else elements.musicStatus.textContent = "";
-  });
-
-  elements.textSpeed.addEventListener("input", () => {
-    settings.textSpeed = Number(elements.textSpeed.value);
-    engine.settings.textSpeed = settings.textSpeed;
-    localStorage.setItem("galgame-text-speed", String(settings.textSpeed));
-  });
-
-  elements.autoPlay.addEventListener("change", () => {
-    settings.autoPlay = elements.autoPlay.checked;
-    engine.settings.autoPlay = settings.autoPlay;
-    localStorage.setItem("galgame-auto-play", String(settings.autoPlay));
-  });
-
-  document.querySelectorAll(".close-modal").forEach((button) => {
-    button.addEventListener("click", closeModals);
-  });
-
-  document.querySelectorAll(".modal").forEach((modal) => {
-    modal.addEventListener("click", (event) => {
-      if (event.target === modal) closeModals();
-    });
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModals();
-  });
+init().catch(error => {
+  notice.hidden = false;
+  notice.textContent = "遊戲載入失敗，請用 Play.cmd 開啟。";
+  console.error(error);
 });

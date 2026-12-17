@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.wrangler/
+.openai/
+.env*
+*.dpapi
+*.bin
+*.key
+*.mp4
+*.mp3
+*.png
+*.webp
+*.tmp
