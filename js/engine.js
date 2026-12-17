@@ -38,7 +38,8 @@ class GalgameEngine {
 
     this.script = {
       start: rawScript.start || rawScript.start_node,
-      nodes
+      nodes,
+      characters: rawScript.characters || {}
     };
     if (!this.script.start || !this.script.nodes[this.script.start]) {
       throw new Error("劇本格式錯誤：找不到 start_node 或起始節點");
@@ -126,6 +127,16 @@ class GalgameEngine {
     return scenes;
   }
 
+  getDialogueSpeaker(text) {
+    if (text.startsWith("『")) {
+      return { name: "媽媽", characterId: null };
+    }
+    if (text.includes("我知道啦") || text.includes("打擾了")) {
+      return this.script.characters["02"];
+    }
+    return this.script.characters["01"];
+  }
+
   goToNode(nodeId) {
     clearTimeout(this.autoTimer);
     const node = this.script.nodes[nodeId];
@@ -139,8 +150,6 @@ class GalgameEngine {
     this.elements.choiceBox.replaceChildren();
 
     if (node.background) this.setBackground(node.background);
-    if (node.characters) this.setCharacters(node.characters);
-
     if (node.type === "choice") {
       this.showChoice(node);
     } else {
@@ -153,14 +162,16 @@ class GalgameEngine {
     this.textSegments = paragraphs.flatMap((text) => this.splitQuotedScenes(text));
     this.textSegmentIndex = segmentIndex;
     this.fullText = this.textSegments[this.textSegmentIndex] || "";
-    this.elements.speaker.textContent = node.speaker || "";
-    this.elements.speaker.classList.toggle("hidden", !node.speaker);
+    const speaker = this.getDialogueSpeaker(this.fullText);
+    this.elements.speaker.textContent = speaker.name;
+    this.elements.speaker.classList.remove("hidden");
+    this.setCharacters(speaker.characterId ? [speaker.characterId] : []);
     this.elements.text.textContent = "";
     this.typing = true;
     clearInterval(this.displayTimer);
 
     if (this.history[this.history.length - 1]?.text !== this.fullText) {
-      this.history.push({ speaker: node.speaker || "", text: this.fullText });
+      this.history.push({ speaker: speaker.name, text: this.fullText });
     }
 
     let index = 0;
@@ -222,8 +233,10 @@ class GalgameEngine {
   }
 
   showChoice(node) {
-    this.elements.speaker.textContent = node.speaker || "";
-    this.elements.speaker.classList.toggle("hidden", !node.speaker);
+    const speaker = this.script.characters["01"];
+    this.elements.speaker.textContent = node.speaker || speaker.name;
+    this.elements.speaker.classList.remove("hidden");
+    this.setCharacters(["01"]);
     this.elements.text.textContent = this.getNodeText(node) || "請選擇：";
     this.typing = false;
     this.elements.choiceBox.replaceChildren();
@@ -243,6 +256,7 @@ class GalgameEngine {
     clearInterval(this.displayTimer);
     this.typing = false;
     this.elements.choiceBox.classList.add("hidden");
+    this.setCharacters([]);
     this.elements.speaker.textContent = "故事";
     this.elements.speaker.classList.remove("hidden");
     this.elements.text.textContent = "— 完 —";
@@ -269,11 +283,29 @@ class GalgameEngine {
   }
 
   setCharacters(characters) {
-    this.characters = characters;
+    const resolvedCharacters = characters.map((character) => {
+      if (typeof character !== "string") return character;
+      const definition = this.script.characters[character];
+      if (!definition) {
+        throw new Error(`劇本格式錯誤：找不到角色 ${character}`);
+      }
+      return definition;
+    });
+    const unchanged = resolvedCharacters.length === this.characters.length &&
+      resolvedCharacters.every((character, index) =>
+        character.id === this.characters[index].id
+      );
+    if (unchanged) return;
+
+    this.characters = resolvedCharacters;
     this.elements.characterLayer.replaceChildren();
-    characters.forEach((character) => {
+    this.characters.forEach((character) => {
       const element = document.createElement("div");
       element.className = "character";
+      element.dataset.characterId = character.id || "";
+      element.dataset.label = character.name || "";
+      element.setAttribute("role", "img");
+      element.setAttribute("aria-label", `${character.name || "角色"}（暫代插畫）`);
 
       if (!character.image) {
         element.classList.add("fallback");
