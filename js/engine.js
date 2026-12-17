@@ -47,12 +47,15 @@ class GalgameEngine {
   }
 
   bindDialogue() {
-    const advance = () => this.advance();
-    this.elements.dialogueBox.addEventListener("click", advance);
+    this.elements.dialogueBox.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("button")) return;
+      this.advance();
+    });
     this.elements.dialogueBox.addEventListener("keydown", (event) => {
+      if (event.target !== this.elements.dialogueBox) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        advance();
+        this.advance();
       }
     });
   }
@@ -70,25 +73,55 @@ class GalgameEngine {
   splitQuotedScenes(text) {
     if (!text || typeof text !== "string") return [text || ""];
 
-    const chunks = text.match(/[^「」]+|「[^」]*」/g) || [text];
     const scenes = [];
+    const quotePairs = { "「": "」", "『": "』", "“": "”", "\"": "\"" };
+    const addScene = (scene) => {
+      const trimmedScene = scene.trim();
+      if (!trimmedScene) return;
+      if (/^[」』”"]+$/.test(trimmedScene) && scenes.length > 0) {
+        scenes[scenes.length - 1] += trimmedScene;
+        return;
+      }
+      scenes.push(trimmedScene);
+    };
+    const addPlainScenes = (plainText) => {
+      const trimmedText = plainText.trim();
+      if (!trimmedText) return;
 
-    chunks.forEach((chunk) => {
-      const trimmedChunk = chunk.trim();
-      if (!trimmedChunk) return;
-
-      const parts = trimmedChunk.match(/[^。！？]*[。！？]+|[^。！？]+/g) || [trimmedChunk];
+      const parts = trimmedText.match(/[^。！？]*[。！？]+|[^。！？]+/g) || [trimmedText];
       parts.forEach((part) => {
         const ellipsisParts = part.split(/\.\.\.\.\.\.|……+/);
         ellipsisParts.forEach((scene, index) => {
           if (index < ellipsisParts.length - 1) scene += ellipsisParts.length > 1
             ? (part.includes("……") ? "……" : "......")
             : "";
-          const trimmedScene = scene.trim();
-          if (trimmedScene) scenes.push(trimmedScene);
+          addScene(scene);
         });
       });
-    });
+    };
+
+    let plainStart = 0;
+    let index = 0;
+    while (index < text.length) {
+      const closingQuote = quotePairs[text[index]];
+      if (!closingQuote) {
+        index += 1;
+        continue;
+      }
+
+      const closingIndex = text.indexOf(closingQuote, index + 1);
+      if (closingIndex === -1) {
+        index += 1;
+        continue;
+      }
+
+      addPlainScenes(text.slice(plainStart, index));
+      addScene(text.slice(index, closingIndex + 1));
+      index = closingIndex + 1;
+      plainStart = index;
+    }
+
+    addPlainScenes(text.slice(plainStart));
 
     return scenes;
   }
@@ -121,6 +154,7 @@ class GalgameEngine {
     this.textSegmentIndex = segmentIndex;
     this.fullText = this.textSegments[this.textSegmentIndex] || "";
     this.elements.speaker.textContent = node.speaker || "";
+    this.elements.speaker.classList.toggle("hidden", !node.speaker);
     this.elements.text.textContent = "";
     this.typing = true;
     clearInterval(this.displayTimer);
@@ -189,6 +223,7 @@ class GalgameEngine {
 
   showChoice(node) {
     this.elements.speaker.textContent = node.speaker || "";
+    this.elements.speaker.classList.toggle("hidden", !node.speaker);
     this.elements.text.textContent = this.getNodeText(node) || "請選擇：";
     this.typing = false;
     this.elements.choiceBox.replaceChildren();
@@ -209,6 +244,7 @@ class GalgameEngine {
     this.typing = false;
     this.elements.choiceBox.classList.add("hidden");
     this.elements.speaker.textContent = "故事";
+    this.elements.speaker.classList.remove("hidden");
     this.elements.text.textContent = "— 完 —";
   }
 

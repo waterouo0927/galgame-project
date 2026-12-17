@@ -24,13 +24,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveSlots: document.getElementById("save-slots"),
     historyList: document.getElementById("history-list"),
     textSpeed: document.getElementById("text-speed"),
-    autoPlay: document.getElementById("auto-play")
+    autoPlay: document.getElementById("auto-play"),
+    bgmVolume: document.getElementById("bgm-volume"),
+    bgmEnabled: document.getElementById("bgm-enabled"),
+    musicStatus: document.getElementById("music-status")
   };
 
   let settings = {
     textSpeed: Number(localStorage.getItem("galgame-text-speed") ?? 28),
-    autoPlay: localStorage.getItem("galgame-auto-play") === "true"
+    autoPlay: localStorage.getItem("galgame-auto-play") === "true",
+    bgmVolume: Number(localStorage.getItem("galgame-bgm-volume") ?? 20),
+    bgmEnabled: localStorage.getItem("galgame-bgm-enabled") !== "false"
   };
+  if (!Number.isFinite(settings.bgmVolume)) settings.bgmVolume = 20;
+  settings.bgmVolume = Math.min(100, Math.max(0, settings.bgmVolume));
+
+  const music = new BackgroundMusic();
+  music.setVolume(settings.bgmVolume / 100);
+  music.setEnabled(settings.bgmEnabled);
 
   const engine = new GalgameEngine({
     scriptUrl: "data/script.json",
@@ -41,6 +52,52 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.textSpeed.value = String(settings.textSpeed);
   elements.autoPlay.checked = settings.autoPlay;
   elements.autoButton.setAttribute("aria-pressed", String(settings.autoPlay));
+  elements.bgmVolume.value = String(settings.bgmVolume);
+  elements.bgmEnabled.checked = settings.bgmEnabled;
+
+  async function startMusic() {
+    elements.musicStatus.textContent = "";
+    try {
+      await music.start();
+    } catch (error) {
+      console.error("背景音樂播放失敗", error);
+      elements.musicStatus.textContent = `背景音樂無法播放：${error.message}`;
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element
+      ? event.target.closest(
+        "button:not(:disabled), .dialogue-box, input[type='checkbox'], input[type='range']"
+      )
+      : null;
+    if (!target) return;
+
+    music.playClick().catch((error) => {
+      console.error("點擊音效播放失敗", error);
+    });
+
+    if (target.matches(".dialogue-box")) {
+      target.classList.remove("click-pulse");
+      void target.offsetWidth;
+      target.classList.add("click-pulse");
+      target.addEventListener("animationend", () => {
+        target.classList.remove("click-pulse");
+      }, { once: true });
+      return;
+    }
+
+    if (target.matches("button")) {
+      const bounds = target.getBoundingClientRect();
+      const ripple = document.createElement("span");
+      ripple.className = "click-ripple";
+      ripple.setAttribute("aria-hidden", "true");
+      ripple.style.left = `${event.detail ? event.clientX - bounds.left : bounds.width / 2}px`;
+      ripple.style.top = `${event.detail ? event.clientY - bounds.top : bounds.height / 2}px`;
+      target.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+    }
+  });
 
   try {
     await engine.init();
@@ -129,6 +186,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.startButton.addEventListener("click", () => {
     showPlayScreen();
     engine.start();
+    startMusic();
   });
 
   elements.continueButton.addEventListener("click", () => {
@@ -137,6 +195,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (save) {
       showPlayScreen();
       engine.loadState(save);
+      startMusic();
     }
   });
 
@@ -163,6 +222,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   elements.settingsButton.addEventListener("click", () => {
     elements.settingsModal.classList.remove("hidden");
+  });
+
+  elements.bgmVolume.addEventListener("input", () => {
+    settings.bgmVolume = Number(elements.bgmVolume.value);
+    music.setVolume(settings.bgmVolume / 100);
+    localStorage.setItem("galgame-bgm-volume", String(settings.bgmVolume));
+  });
+
+  elements.bgmEnabled.addEventListener("change", () => {
+    settings.bgmEnabled = elements.bgmEnabled.checked;
+    music.setEnabled(settings.bgmEnabled);
+    localStorage.setItem("galgame-bgm-enabled", String(settings.bgmEnabled));
+    if (settings.bgmEnabled) startMusic();
+    else elements.musicStatus.textContent = "";
   });
 
   elements.textSpeed.addEventListener("input", () => {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>星雨戀歌</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main id="game" class="game" aria-live="polite">
@@ -79,6 +79,15 @@
           <span>文字速度</span>
           <input id="text-speed" type="range" min="0" max="70" value="28">
         </label>
+        <label class="range-setting">
+          <span>背景音樂音量</span>
+          <input id="bgm-volume" type="range" min="0" max="100" value="20">
+        </label>
+        <label class="toggle-setting">
+          <span>背景音樂</span>
+          <input id="bgm-enabled" type="checkbox" checked>
+        </label>
+        <p id="music-status" class="music-status" aria-live="polite"></p>
         <label class="toggle-setting">
           <span>自動播放</span>
           <input id="auto-play" type="checkbox">
@@ -87,7 +96,8 @@
     </section>
   </main>
 
-  <script src="js/engine.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/bgm.js?v=2"></script>
+  <script src="js/engine.js?v=2"></script>
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

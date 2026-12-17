@@ -27,8 +27,14 @@ input {
 }
 
 button {
+  position: relative;
+  overflow: hidden;
   color: inherit;
   cursor: pointer;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.94);
 }
 
 .hidden {
@@ -263,6 +269,23 @@ button {
   cursor: pointer;
 }
 
+.dialogue-box.click-pulse {
+  animation: dialogue-click 300ms ease-out;
+}
+
+.click-ripple {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  animation: click-ripple 480ms ease-out forwards;
+}
+
 .dialogue-box::before {
   content: "";
   position: absolute;
@@ -292,6 +315,8 @@ button {
   letter-spacing: 0.12em;
   text-align: center;
   clip-path: polygon(5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%, 0 50%);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .dialogue-text {
@@ -303,6 +328,8 @@ button {
   overflow-wrap: break-word;
   font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
   font-size: clamp(19px, 1.55vw, 23px);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .continue-mark {
@@ -711,8 +738,29 @@ button {
   accent-color: var(--accent);
 }
 
+.music-status {
+  min-height: 1.2em;
+  margin: 10px 24px 0;
+  color: #ffdba8;
+  font-size: 13px;
+}
+
 @keyframes pulse {
   50% { opacity: 0.35; transform: translateY(3px); }
+}
+
+@keyframes click-ripple {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(7);
+  }
+}
+
+@keyframes dialogue-click {
+  50% {
+    border-color: rgba(201, 131, 112, 0.85);
+    box-shadow: 0 0 0 5px rgba(201, 131, 112, 0.16), 0 8px 22px rgba(95, 61, 52, 0.14);
+  }
 }
 
 @media (max-width: 700px) {
