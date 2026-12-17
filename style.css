@@ -779,6 +779,69 @@ button:active:not(:disabled) {
   font-size: 13px;
 }
 
+.credits-panel {
+  max-width: 520px;
+  text-align: center;
+}
+
+.credits-content {
+  padding: 30px 34px 34px;
+}
+
+.credits-eyebrow {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+}
+
+.credits-content h3 {
+  margin: 0 0 26px;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.credits-list {
+  display: grid;
+  gap: 12px;
+  width: min(320px, 100%);
+  margin: 0 auto 28px;
+}
+
+.credit-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+
+.credit-role {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.credit-name {
+  color: var(--gold);
+  text-align: right;
+}
+
+.credits-title-button {
+  min-width: 150px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  letter-spacing: 0.12em;
+}
+
+.credits-title-button:hover,
+.credits-title-button:focus-visible {
+  border-color: var(--accent);
+  background: rgba(169, 201, 255, 0.12);
+}
+
 @keyframes pulse {
   50% { opacity: 0.35; transform: translateY(3px); }
 }

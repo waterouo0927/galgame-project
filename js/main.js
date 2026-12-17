@@ -21,6 +21,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveModal: document.getElementById("save-modal"),
     historyModal: document.getElementById("history-modal"),
     settingsModal: document.getElementById("settings-modal"),
+    creditsModal: document.getElementById("credits-modal"),
+    creditsList: document.getElementById("credits-list"),
     saveSlots: document.getElementById("save-slots"),
     historyList: document.getElementById("history-list"),
     textSpeed: document.getElementById("text-speed"),
@@ -44,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   music.setEnabled(settings.bgmEnabled);
 
   const engine = new GalgameEngine({
-    scriptUrl: "data/script.json?v=2",
+    scriptUrl: "data/script.json?v=3",
     elements,
     settings
   });
@@ -200,6 +202,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   elements.backTitleButton.addEventListener("click", showTitleScreen);
+  const creditsTitleButton = document.getElementById("credits-title-button");
+  if (creditsTitleButton) {
+    creditsTitleButton.addEventListener("click", () => {
+      closeModals();
+      showTitleScreen();
+    });
+  }
   elements.saveButton.addEventListener("click", () => openSaveModal("save"));
   elements.loadButton.addEventListener("click", () => openSaveModal("load"));
   elements.historyButton.addEventListener("click", () => {
