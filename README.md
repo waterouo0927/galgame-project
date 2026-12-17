@@ -1,12 +1,31 @@
 # 姊姊會好好愛你的
 
+**[直接遊玩完整版](https://mangnuo-after-school.alertbook16385.chatgpt.site/)**　·　[下載原始碼 ZIP](https://github.com/waterouo0927/galgame-project/archive/refs/heads/main.zip)
+
+用手機或電腦瀏覽器直接開啟遊戲，點「開始遊戲」後播放配樂。存檔和結局成就保存在當前瀏覽器。線上版由雲端服務提供，遊玩時不必啟動電腦、安裝 Node.js 或連到同一個 Wi-Fi。
+
+## 程式導覽
+
+| 檔案 | 功能 |
+| --- | --- |
+| `index.html`、`style.css` | 標題、對話框、手機版配置與成就通知 |
+| `data/episode.json`、`data/credits.json` | 芒糯的劇本、選項和製作名單 |
+| `js/story.js`、`js/engine.js` | 編譯劇情、累積選擇、決定結局與讀取舊存檔 |
+| `js/main.js`、`js/stage.js` | 操作、轉場、立繪與場景預載 |
+| `js/bgm.js`、`js/tracks.js` | 情境選曲、音量、交叉淡化及介面音效 |
+| `server.mjs`、`tools/vault.mjs` | 本機伺服器與素材保護 |
+| `tools/build-cloud.mjs`、`tools/cloud-worker.js` | 打包網頁和雲端素材讀取服務 |
+| `test/story.test.mjs` | 4,608 種選擇組合、讀檔、分流和加密檢查 |
+
+執行 `node tools/build-cloud.mjs` 可從目前程式產生 `dist/server/index.js`。線上服務透過私有 R2 儲存空間 `BUCKET` 和伺服器機密 `VN_MEDIA_KEY` 讀取加密的合成場景及播放版配樂。原始素材、儲存空間內容和金鑰不隨程式碼提供。更新 GitHub 後需另外重新發布線上版。
+
 ## 電腦與協作預覽
 
 使用 Node.js 20 以上，免安裝套件。Windows 雙擊 `Play.cmd`，其他平台在專案根目錄執行 `node server.mjs`，開啟顯示的網址。遊玩時保留啟動視窗。預設網址為 `http://127.0.0.1:5500/`，連接埠被佔用時自動順延。
 
 GitHub 版本不含私人影音素材庫。沒有素材庫時會自動開啟文字預覽，仍可測試選項、存讀檔、轉場和成就。用 VS Code 修改 `data/episode.json` 或 `data/credits.json`，存檔後重新整理。若新增動畫或改變場景組合，請讓持有素材的組員重新封裝並重啟服務。提交前可執行 `node --test test/story.test.mjs`。
 
-## 手機遊玩
+## 手機在私人區網測試未發布的修改
 
 1. 電腦和手機連至相同的可信任私人區域網路。電腦也能以網路線接同一台路由器。
 2. 電腦雙擊 `Mobile.cmd` 或執行 `node server.mjs --mobile`。若 Windows 詢問防火牆權限，只在信任的私人網路允許。
