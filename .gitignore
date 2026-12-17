@@ -1,0 +1,10 @@
+node_modules/
+.env*
+*.dpapi
+*.bin
+*.key
+*.mp4
+*.mp3
+*.png
+*.webp
+*.tmp
