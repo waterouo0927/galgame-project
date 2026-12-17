@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星雨戀歌</title>
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+  <main id="game" class="game" aria-live="polite">
+    <section id="title-screen" class="screen title-screen">
+      <div class="title-overlay">
+        <p class="eyebrow">A GALGAME STORY</p>
+        <h1>星雨戀歌</h1>
+        <nav class="title-menu" aria-label="主選單">
+          <button id="start-button" type="button">開始遊戲</button>
+          <button id="continue-button" type="button" disabled>繼續遊戲</button>
+          <button id="history-button" type="button">劇情紀錄</button>
+          <button id="settings-button" type="button">設定</button>
+        </nav>
+      </div>
+    </section>
+
+    <section id="play-screen" class="screen play-screen hidden" aria-label="遊戲畫面">
+      <div id="background" class="background"></div>
+      <div id="vignette" class="vignette"></div>
+
+      <header class="story-header">
+        <div class="chapter-name"><span class="chapter-mark"></span><b id="chapter-name">第1章</b><span>放學後的餘韻</span></div>
+        <time class="story-time"><span class="clock-icon" aria-hidden="true"></span><span id="story-time">放學後　17:42</span></time>
+      </header>
+
+      <div id="character-layer" class="character-layer"></div>
+
+      <section id="choice-box" class="choice-box hidden" aria-label="選項"></section>
+
+      <section id="dialogue-box" class="dialogue-box" role="button" tabindex="0">
+        <span id="speaker-name" class="speaker-name"></span>
+        <p id="dialogue-text" class="dialogue-text"></p>
+        <span class="continue-mark" aria-hidden="true">▼</span>
+        <nav class="dialogue-actions" aria-label="遊戲操作">
+          <button id="history-button-play" type="button"><span class="action-icon action-log"></span><span>回顧</span></button>
+          <button id="auto-button" type="button" aria-pressed="false"><span class="action-icon action-auto"></span><span>自動</span></button>
+          <button id="skip-button" type="button"><span class="action-icon action-fast"></span><span>快轉</span></button>
+          <button id="save-button" type="button"><span class="action-icon action-save"></span><span>存檔</span></button>
+          <button id="load-button" type="button"><span class="action-icon action-load"></span><span>讀檔</span></button>
+          <button id="back-title-button" type="button"><span class="action-icon action-menu"></span><span>選單</span></button>
+        </nav>
+      </section>
+    </section>
+
+    <section id="save-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="存檔">
+      <div class="modal-panel">
+        <header class="modal-header">
+          <h2 id="save-modal-title">選擇存檔</h2>
+          <button class="close-modal" type="button" aria-label="關閉">×</button>
+        </header>
+        <div id="save-slots" class="save-slots"></div>
+      </div>
+    </section>
+
+    <section id="history-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="劇情紀錄">
+      <div class="modal-panel history-panel">
+        <header class="modal-header">
+          <h2>劇情紀錄</h2>
+          <button class="close-modal" type="button" aria-label="關閉">×</button>
+        </header>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <section id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="設定">
+      <div class="modal-panel settings-panel">
+        <header class="modal-header">
+          <h2>設定</h2>
+          <button class="close-modal" type="button" aria-label="關閉">×</button>
+        </header>
+        <label class="range-setting">
+          <span>文字速度</span>
+          <input id="text-speed" type="range" min="0" max="70" value="28">
+        </label>
+        <label class="toggle-setting">
+          <span>自動播放</span>
+          <input id="auto-play" type="checkbox">
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
